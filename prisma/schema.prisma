@@ -1,0 +1,49 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id            String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email         String   @unique @db.VarChar(255)
+  password_hash String   @db.VarChar(255)
+  full_name     String   @db.VarChar(255)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamptz
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  // Relaciones
+  casos casos[]
+
+  @@index([email], name: "idx_users_email")
+}
+
+model casos {
+  id          String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title       String      @db.VarChar(255)
+  description String      @db.Text
+  status      caso_status @default(A)
+  user_id     String      @db.Uuid
+  created_at  DateTime    @default(now()) @db.Timestamptz
+  updated_at  DateTime    @default(now()) @updatedAt @db.Timestamptz
+
+  // Relaciones
+  user users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([user_id, status], name: "idx_casos_user_status")
+  @@index([status], name: "idx_casos_status")
+}
+
+enum caso_status {
+  A // Activo
+  P // En Proceso
+  C // Cerrado
+  S // Suspendido
+}
